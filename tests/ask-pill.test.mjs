@@ -22,14 +22,14 @@ test('library ask handoff opens the ask tool for its own source', () => {
   assert.match(block, /setTool\('document'\)/, 'handoff still opens the document tool');
 });
 
-test('empty ask state offers a way to add a file or a URL', () => {
+test('empty ask state offers a way to add a file', () => {
   const at = page.indexOf('data-assess-form');
   assert.ok(at > -1, 'assess form exists');
   const block = page.slice(at, at + 4000);
-  const emptyAt = block.indexOf('Add an excerpt or a website first');
+  const emptyAt = block.indexOf('Add a file or paste an excerpt first');
   assert.ok(emptyAt > -1, 'empty ask state exists');
   const empty = block.slice(Math.max(0, emptyAt - 200), emptyAt + 1500);
-  assert.ok(empty.includes("setTool('website')"), 'empty ask state links to the website tool');
+  assert.ok(!empty.includes("setTool('website')"), 'empty ask state omits the website tool');
   assert.ok(empty.includes('setShowUpload') || empty.includes('data-upload'), 'empty ask state links back to file ingest');
 });
 

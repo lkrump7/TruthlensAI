@@ -109,12 +109,10 @@ test('document view subscribes to live document events with polling kept as fall
   assert.match(page, /setInterval/);
 });
 
-test('website tool accepts a URL and library shows the source for website documents', () => {
-  for (const marker of ['Inspect URL', 'data-website', '/api/documents/url', 'Website address']) {
-    assert.ok(page.includes(marker), marker);
+test('new website checks are hidden and saved website sources remain visible', () => {
+  for (const marker of ['Inspect URL', 'Inspect a URL', 'data-website>', '/api/documents/url', 'Website address', 'Websites & URLs', "setTool('website')"]) {
+    assert.ok(!page.includes(marker), marker);
   }
-  assert.match(page, /setTool\('website'\)/);
-  assert.ok(!page.includes('<span>Check a website</span>'), 'no redundant website entry in the nav');
   assert.ok(page.includes('sourceUrl'), 'library keeps the website source link');
   assert.match(page, /kind === 'website'|kind !== 'excerpt'|'website'/, 'library marks website documents');
 });
@@ -228,7 +226,7 @@ test('brand is the supplied logo and relevant components carry proper svg icons'
   assert.ok(page.includes('/truthlens-logo.png'), 'header uses the supplied logo file');
   assert.ok(page.includes('alt="TruthLens AI"'), 'logo keeps an accessible name');
   assert.ok(layout.includes('/truthlens-logo.png'), 'logo is the favicon too');
-  for (const icon of ['claim', 'excerpt', 'website', 'question', 'library', 'history', 'search', 'verify']) {
+  for (const icon of ['claim', 'excerpt', 'question', 'library', 'history', 'search', 'verify']) {
     assert.ok(page.includes(`<Icon name="${icon}"`), `Icon name="${icon}"`);
   }
   assert.ok(page.includes('data-icon={name}'), 'Icon renders data-icon from its name');
@@ -324,14 +322,13 @@ test('dictate a theory is also a mic icon inside its box', () => {
   assert.ok((page.match(/variant="inline"/g) || []).length >= 2, 'claim and theory both use the inline mic');
 });
 
-test('icons also live inside the excerpt, website, question, and library panes', () => {
+test('icons also live inside the excerpt, question, and library panes', () => {
   for (const icon of ['upload', 'refresh', 'pause', 'play', 'back']) {
     assert.ok(page.includes(`<Icon name="${icon}"`), `Icon name="${icon}"`);
   }
   assert.ok((page.match(/<Icon name="verify"/g) || []).length >= 3, 'verify icon repeats on verify actions');
   assert.ok((page.match(/<Icon name="question"/g) || []).length >= 3, 'question icon repeats on ask actions');
   assert.ok((page.match(/<Icon name="excerpt"/g) || []).length >= 2, 'excerpt icon repeats inside the excerpt pane');
-  assert.ok((page.match(/<Icon name="website"/g) || []).length >= 2, 'website icon repeats inside the website pane');
   assert.ok((page.match(/<Icon name="search"/g) || []).length >= 2, 'search icon repeats on opposing-evidence actions');
 });
 
@@ -525,7 +522,6 @@ test('home: hero panel runs a check from the landing view', () => {
   assert.ok(page.includes('TRY ONE'), 'hero offers one-click claims');
   assert.ok(page.includes('Type Claim'), 'hero panel offers claim typing');
   assert.ok(page.includes('Attach File'), 'hero panel offers file attach');
-  assert.ok(page.includes('Inspect URL'), 'hero panel offers URL inspect');
   assert.ok(page.includes('Verify'), 'hero panel verifies');
 });
 
@@ -555,7 +551,7 @@ test('upload offers docx extraction into the same pipeline', () => {
   assert.ok(page.includes('.docx'), 'file picker accepts docx');
 });
 
-test('home makes multimodal support explicit: images, video, documents, websites', () => {
+test('home makes multimodal support explicit: images, video, documents', () => {
   assert.ok(page.includes('data-multimodal'), 'multimodal section anchor present');
   for (const marker of ['Muse Spark', 'Muse Voice Transcribe', 'PNG', 'MP4', 'DOCX', 'PDF']) {
     assert.ok(page.includes(marker), marker);
@@ -566,9 +562,9 @@ test('home makes multimodal support explicit: images, video, documents, websites
 
 test('multimodal cards sit on one line with a very large icon each', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
-  assert.match(css, /\.format-grid\s*\{[^}]*grid-template-columns:[^;]*repeat\(4/, 'four format cards share one row on desktop');
+  assert.match(css, /\.format-grid\s*\{[^}]*grid-template-columns:[^;]*repeat\(3/, 'three format cards share one row on desktop');
   assert.match(css, /\.format-icon \.icon\s*\{[^}]*width:\s*(3[2-9]|[4-9][0-9])px/, 'format icons are very large');
-  for (const icon of ['excerpt', 'website', 'image', 'video']) {
+  for (const icon of ['excerpt', 'image', 'video']) {
     assert.ok(page.includes(`data-format-icon="${icon}"`), `format icon ${icon}`);
   }
 });
@@ -744,7 +740,7 @@ test('plain English: hard jargon and trial metaphors stay off the website', () =
   for (const hard of ['Cross-examine', 'Put a claim on trial', 'Citation stance coverage', 'Atomic elements', 'Falsifier:', 'Confirmer:', 'Evidence Forensics', 'proposition by proposition', 'Investigation history']) {
     assert.ok(!page.includes(hard), hard);
   }
-  for (const plain of ['Check a claim', 'Check an excerpt', 'Inspect URL', 'Past checks', 'Evidence for the claim', 'Evidence against the claim', 'What would prove it wrong:']) {
+  for (const plain of ['Check a claim', 'Check an excerpt', 'Past checks', 'Evidence for the claim', 'Evidence against the claim', 'What would prove it wrong:']) {
     assert.ok(page.includes(plain), plain);
   }
 });

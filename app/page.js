@@ -65,7 +65,6 @@ export default function Home() {
   const idemKeyFor = (scope) => { if (!idemKeys.current[scope]) idemKeys.current[scope] = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`); return idemKeys.current[scope]; };
   const [theory, setTheory] = useState(''); const [challengeText, setChallengeText] = useState('');
   const [liveStages, setLiveStages] = useState([]); const [streamNote, setStreamNote] = useState('');
-  const [siteUrl, setSiteUrl] = useState('');
   const [queue, setQueue] = useState([]); const [batchResults, setBatchResults] = useState([]);
   const [viewerDoc, setViewerDoc] = useState(null); const [viewerBusy, setViewerBusy] = useState(false);
   const [resultPopup, setResultPopup] = useState(null); const [libraryFocus, setLibraryFocus] = useState(null);
@@ -324,16 +323,6 @@ export default function Home() {
     } catch (err2) { setBusy(''); setErr(String(err2.message || err2)); }
     setUploadName('');
     e.target.value = '';
-  }
-  async function addWebsite() {
-    if (!siteUrl.trim()) return setErr('Paste a website address first.');
-    setBusy('doc'); setErr('');
-    try {
-      const r = await fetch('/api/documents/url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: siteUrl.trim(), title: title || undefined }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setErr(d.error || 'We could not add that website.');
-      setSiteUrl(''); setTitle(''); await loadSafe(); setDoc(d.document); setSelected(null); setResult(null); setTab('library');
-    } catch { setErr('We could not load that website. Check the address and try again.'); } finally { setBusy(''); }
   }
   async function addDoc() {
     if (!text.trim()) return setErr('Paste document text first.');
@@ -661,9 +650,7 @@ export default function Home() {
   useEffect(() => {
     if (tab === 'check' && tool === 'claim') claimBoxRef.current?.focus();
   }, [tab, tool]);
-  // One shared error banner serves every tool. A failure from one surface
-  // (e.g. a website Blocked URL) must not sit under another tool's button,
-  // so switching tabs or tools resets it. Each action clears it on start too.
+  // Clear the shared error when switching tabs or tools.
   useEffect(() => { setErr(''); }, [tab, tool]);
   useEffect(() => {
     if (tab === 'claims') chatEndRef.current?.scrollIntoView({ block: 'nearest' });
@@ -778,7 +765,6 @@ export default function Home() {
                 <div className="hero-pills">
                   <button type="button" className="pill on" onClick={() => claimBoxRef.current?.focus()}><Icon name="claim" />Type Claim or speak it</button>
                   <button type="button" className="pill" onClick={() => { setTool('document'); setTab('check'); }}><Icon name="upload" />Attach File (PDF, image, audio, video)</button>
-                  <button type="button" className="pill" onClick={() => { setTool('website'); setTab('check'); }}><Icon name="website" />Inspect URL</button>
                 </div>
                 <div className="input-with-mic hero-box">
                   <textarea ref={claimBoxRef} value={claim} onChange={(e) => setClaim(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void verify(); } }} aria-label="Claim to verify. Type or dictate with the mic." rows={4} placeholder="Enter an empirical claim to verify against academic, archival, and primary sources..." />
@@ -830,7 +816,6 @@ export default function Home() {
               </div>
               <div className="format-grid">
                 <article className="format-card"><span className="format-icon tone-green" data-format-icon="excerpt"><span className="material-symbols-outlined">description</span></span><h3>Documents & Excerpts</h3><p>PDF, DOCX, TXT and MD files. Claims keep the page they came from.</p></article>
-                <article className="format-card"><span className="format-icon tone-cyan" data-format-icon="website"><span className="material-symbols-outlined">public</span></span><h3>Websites & URLs</h3><p>Give us one page at a time. We fetch it and check the claims on it.</p></article>
                 <article className="format-card"><span className="format-icon tone-rose" data-format-icon="image"><span className="material-symbols-outlined">image</span></span><h3>Image OCR & Visuals</h3><p>PNG, JPEG, WebP and GIF up to 10 MB. Muse Spark describes the image, and we check claims in that description.</p></article>
                 <article className="format-card"><span className="format-icon tone-amber" data-format-icon="video"><span className="material-symbols-outlined">videocam</span></span><h3>Audio & Video</h3><p>Speech transcription for audio (up to 50MB) and video (up to 100MB), plus 10s visual frame descriptors for video. Muse Voice Transcribe writes down the speech.</p></article>
               </div>
@@ -885,7 +870,6 @@ export default function Home() {
             <div className="omnibar" data-omnibar role="group" aria-label="Check tools">
               <button type="button" className={tool === 'claim' ? 'pill on' : 'pill'} aria-pressed={tool === 'claim'} onClick={() => setTool('claim')}><Icon name="claim" />Type a claim or speak it</button>
               <button type="button" className={tool === 'document' ? 'pill on' : 'pill'} aria-pressed={tool === 'document'} onClick={() => setTool('document')}><Icon name="upload" />Ask a source anything</button>
-              <button type="button" className={tool === 'website' ? 'pill on' : 'pill'} aria-pressed={tool === 'website'} onClick={() => setTool('website')}><Icon name="website" />Inspect a URL</button>
             </div>
             {tool === 'claim' && (
               <div data-claim-entry>
@@ -955,15 +939,6 @@ export default function Home() {
                 <button className="btn secondary" onClick={addDoc} disabled={busy === 'doc'}><Icon name="excerpt" />{busy === 'doc' ? 'Finding claims…' : 'Find claims and check'}</button>
               </div>
             )}
-            {tool === 'website' && (
-              <div data-website>
-                <p className="small">Give us a web page. We load it, take out the text, and find its claims. One page at a time. Some pages block us. If so, we will tell you. We will not make up text.</p>
-                <p><label className="small"><Icon name="website" />Website address<br /><input type="text" placeholder="https://example.org/article" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} aria-label="Website address" /></label></p>
-                <input type="text" placeholder="Title (you can leave this blank)" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Website title" />
-                <p><button className="btn" onClick={addWebsite} disabled={busy === 'doc'}><Icon name="website" />{busy === 'doc' ? 'Loading page. Finding claims…' : 'Load and check'}</button></p>
-                <p className="small">The page goes to the Library. Its address stays on the card, so you can open the first page.</p>
-              </div>
-            )}
             {tool === 'document' && (
               <div data-assess-form>
                 <div className="rule" />
@@ -971,8 +946,8 @@ export default function Home() {
                 <p className="small">Ask an excerpt or a website a question. Or test your own idea about it. We find the parts of the text about your idea. We show what the author says. Then we check it with outside evidence.</p>
                 {realDocs.length === 0 ? (
                   <>
-                    <p className="small">Add an excerpt or a website first.</p>
-                    <p><button type="button" className="btn secondary" onClick={() => { setShowUpload(true); document.querySelector('[data-upload]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><Icon name="upload" />Add a file</button>{' '}<button type="button" className="btn secondary" onClick={() => setTool('website')}><Icon name="website" />Inspect a URL</button></p>
+                    <p className="small">Add a file or paste an excerpt first.</p>
+                    <p><button type="button" className="btn secondary" onClick={() => { setShowUpload(true); document.querySelector('[data-upload]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><Icon name="upload" />Add a file</button></p>
                   </>
                 ) : (
                   <>

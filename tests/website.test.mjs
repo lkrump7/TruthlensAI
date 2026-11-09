@@ -73,15 +73,15 @@ test('website text becomes claims through createDocument with kind and sourceUrl
   assert.ok(doc.claims.some((c) => /reservoir reduced flooding/i.test(c.text)), JSON.stringify(doc.claims));
 });
 
-test('website route rejects missing, private and unreadable URLs and creates nothing', async () => {
-  const route = await import('../app/api/documents/url/route.js');
-  const { listDocuments } = await import('../lib/store.mjs');
-  const req = (body) => new Request('http://t/api/documents/url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const before = (await listDocuments('website-route')).length;
-  assert.equal((await route.POST(req({}))).status, 400);
-  assert.equal((await route.POST(req({ url: 'http://127.0.0.1/secret' }))).status, 400);
-  assert.equal((await route.POST(req({ url: 'https://app.example/shell' }))).status, 422);
-  assert.equal((await listDocuments('website-route')).length, before);
+test('website route rejects new checks without reading the request', async () => {
+  const { POST } = await import('../app/api/documents/url/route.js');
+  let bodyRead = false;
+  const response = await POST({
+    async json() { bodyRead = true; return {}; },
+  });
+  assert.equal(bodyRead, false);
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: 'Website checks are disabled.' });
 });
 
 test('a reader can ask about claims on a website and get page passages with the source kept', async () => {

@@ -209,7 +209,7 @@ select option{background:var(--surface);color:var(--ink)}
 .stat b{display:block;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
 .stat span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 @media(max-width:760px){.dash-stats{grid-template-columns:1fr 1fr}}
-.format-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.format-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
 .format-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:var(--radius);background:rgba(78,222,163,.09);color:var(--teal);margin-bottom:12px;border:1px solid var(--line)}
 .format-icon.tone-rose{background:rgba(244,63,94,.12);color:#fda4af;border-color:rgba(244,63,94,.38)}
 .format-icon.tone-green{background:rgba(16,185,129,.12);color:#6ee7b7;border-color:rgba(16,185,129,.38)}

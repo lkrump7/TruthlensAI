@@ -4,13 +4,17 @@ import { parseHash, buildHash, filterClaims, createDebounced, uploadSizeError, d
 
 test('buildHash writes a readable route for every view', () => {
   assert.equal(buildHash({ tab: 'home' }), '#/home');
-  assert.equal(buildHash({ tab: 'check', tool: 'website' }), '#/check/website');
   assert.equal(buildHash({ tab: 'check' }), '#/check/claim');
   assert.equal(buildHash({ tab: 'claims' }), '#/claims');
   assert.equal(buildHash({ tab: 'history' }), '#/history');
   assert.equal(buildHash({ tab: 'library' }), '#/library');
   assert.equal(buildHash({ tab: 'library', docId: 'doc-1' }), '#/library/doc-1');
   assert.equal(buildHash({ tab: 'library', docId: 'doc-1', claimId: 'c/2' }), '#/library/doc-1/c%2F2');
+});
+
+test('old website-check links open the claim tool', () => {
+  assert.deepEqual(parseHash('#/check/website'), { tab: 'check', tool: 'claim' });
+  assert.equal(buildHash({ tab: 'check', tool: 'website' }), '#/check/claim');
 });
 
 test('parseHash reads back what buildHash wrote', () => {

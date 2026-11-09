@@ -14,20 +14,19 @@ delete process.env.AUTH_ENABLED;
 
 const { givenWhenThen, jsonReq } = await import('./bdd-helper.mjs');
 
-test('BDD website ingest: missing and unreachable addresses fail with guidance, never an empty document', async () => {
+test('BDD website ingest: new checks are disabled and create no document', async () => {
   const { POST: urlPost } = await import('../app/api/documents/url/route.js');
   const { GET: docsGet } = await import('../app/api/documents/route.js');
   await givenWhenThen(
-    'a reader pasting a bad website address',
-    'the reader loads the page for checking',
-    'a 400/422 explanation and no document',
+    'a reader with a website address',
+    'the reader requests a website check',
+    'a 403 response and no document',
     async () => {
       const count = async () => (await (await docsGet(new Request('http://t/api/documents'))).json()).documents.length;
       const before = await count();
-      assert.equal((await urlPost(jsonReq('http://t/api/documents/url', { url: '   ' }))).status, 400);
-      const unreachable = await urlPost(jsonReq('http://t/api/documents/url', { url: 'http://unreachable.invalid/page' }));
-      assert.ok([400, 422].includes(unreachable.status), `got ${unreachable.status}`);
-      assert.equal(await count(), before, 'failed page loads create no document');
+      const response = await urlPost(jsonReq('http://t/api/documents/url', { url: 'http://127.0.0.1/page' }));
+      assert.equal(response.status, 403);
+      assert.equal(await count(), before);
     },
   );
 });
