@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './components/icons.js';
 import { MicButton } from './components/mic.js';
+import { Capture } from './components/capture.js';
+import { CaptureQuestions } from './components/capture-questions.js';
 import { AgentTimeline, FollowupCard, VerdictSummary, VerdictView, cls } from './components/verdict.js';
 import { ChallengeButtons, ChallengeDirections, SuggestedNext } from './components/challenge.js';
 import { Modal } from './components/modal.js';
@@ -52,6 +54,7 @@ export default function Home() {
   const [result, setResult] = useState(null); const [busy, setBusy] = useState('');
   const [title, setTitle] = useState(''); const [text, setText] = useState(''); const [err, setErr] = useState('');
   const [user, setUser] = useState(null); const [authOn, setAuthOn] = useState(false); const [authName, setAuthName] = useState(''); const [authPass, setAuthPass] = useState('');
+  const [captureEnabled, setCaptureEnabled] = useState(false);
   const [contra, setContra] = useState([]); const [contraErr, setContraErr] = useState('');
   // Start from the pasted hash so the mount sync below sees the deep link
   // instead of a blank home tab and overwriting it before the route applies.
@@ -150,7 +153,7 @@ export default function Home() {
     };
     window.addEventListener('hashchange', onHash);
     void load().finally(() => setLoaded(true)); loadHistory('', '', '');
-    fetch('/api/auth').then((r) => r.json()).then((d) => { setUser(d.user); setAuthOn(!!d.authEnabled); }).catch(() => { setErr('Sign-in status did not load. Reload to retry.'); });
+    fetch('/api/auth').then((r) => r.json()).then((d) => { setUser(d.user); setAuthOn(!!d.authEnabled); setCaptureEnabled(!!d.captureEnabled); }).catch(() => { setErr('Sign-in status did not load. Reload to retry.'); });
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => {
@@ -482,6 +485,21 @@ export default function Home() {
     setChatMessages((m) => [...m, { role: 'user', text: s.question }]);
     await investigateChatClaim(s.investigateAs);
   }
+  async function openCapture(id) {
+    try {
+      const response = await fetch(`/api/documents/${id}`);
+      if (!response.ok) return false;
+      const { document: captured } = await response.json();
+      await loadSafe();
+      setDoc(captured);
+      setSelected(null);
+      setLibraryFocus(null);
+      setTab('library');
+      return true;
+    } catch {
+      return false;
+    }
+  }
   async function openViewer(d) {
     setViewerDoc(d); setViewerBusy(true);
     try {
@@ -753,8 +771,9 @@ export default function Home() {
           <div data-home>
             <section className="home-hero">
               <p className="home-eyebrow"><span className="live-dot" aria-hidden="true" />{mode === 'demo' ? 'EMPIRICAL PROTOCOL · DEMO' : 'LIVE EMPIRICAL PROTOCOL'} · Fast checks with evidence you can see</p>
-              <h1 className="home-title">Do not just read it. Check it.</h1>
-              <p className="home-lede">Type or speak a claim. Or add an excerpt or a website. TruthLens finds the claims, loads sources, and reads them. It only uses text it read. Each answer shows that text. If we cannot test a claim, we say <strong>Unverifiable</strong>. We do not guess.</p>
+              <h1 className="home-title">Check what you see and hear</h1>
+              <Capture key={user || 'guest'} enabled={captureEnabled} user={user === 'demo' ? null : user} onOpen={openCapture} />
+              <p className="home-lede">You can also type or dictate a claim, paste an excerpt, or upload a file. TruthLens shows the sources behind each verdict and marks claims it cannot verify.</p>
               <div className="hero-check" data-home-check role="group" aria-label="Check tools">
                 <div className="hero-pills">
                   <button type="button" className="pill on" onClick={() => claimBoxRef.current?.focus()}><Icon name="claim" />Type Claim or speak it</button>
@@ -1104,9 +1123,10 @@ export default function Home() {
           <section><div className="rule" /><p><button type="button" className="btn secondary" onClick={() => { setSelected(null); setDoc(null); }} aria-label="Back to source list"><Icon name="back" />Back to sources</button></p><h2>{doc.title}</h2>
             {doc.kind === 'website' && safeHttpUrl(doc.sourceUrl) && <p className="small">From a website. <a href={safeHttpUrl(doc.sourceUrl)} target="_blank" rel="noreferrer">Open the first page</a></p>}
             {doc.kind === 'website' && doc.sourceUrl && !safeHttpUrl(doc.sourceUrl) && <p className="small">From a website.</p>}
-            {doc.kind === 'image' && doc.media?.caption && <p className="small">What the image shows, by Muse Spark: “{doc.media.caption}”</p>}
-            {(doc.kind === 'video' || doc.kind === 'audio') && doc.media?.transcript && <p className="small">Transcript: {doc.media.transcript}</p>}
-            <p className="small">{doc.status === 'verifying' ? 'We are checking key claims now. You can also check claims below.' : doc.status === 'paused' ? 'Auto-check is paused.' : 'Auto-check is done.'} {doc.report ? `${doc.report.autoVerified ?? 0} checked by us · ${doc.report.readerInvestigated ?? 0} checked by you · ${doc.report.notYetVerified ?? 0} not checked yet.` : ''}</p>
+            {doc.capture && <CaptureQuestions key={doc.id} doc={doc} />}
+            {!doc.capture && doc.kind === 'image' && doc.media?.caption && <p className="small">What the image shows, by Muse Spark: “{doc.media.caption}”</p>}
+            {!doc.capture && (doc.kind === 'video' || doc.kind === 'audio') && doc.media?.transcript && <p className="small">Transcript: {doc.media.transcript}</p>}
+            <p className="small">{doc.capture ? 'Choose a claim or ask a question to start a check.' : doc.status === 'verifying' ? 'We are checking key claims now. You can also check claims below.' : doc.status === 'paused' ? 'Auto-check is paused.' : 'Auto-check is done.'} {doc.report ? `${doc.report.autoVerified ?? 0} checked by us · ${doc.report.readerInvestigated ?? 0} checked by you · ${doc.report.notYetVerified ?? 0} not checked yet.` : ''}</p>
             {doc.report && <div className="ev"><h3>What we found so far</h3><p className="small">We found {doc.report.totalClaims} claims in this file. We checked {doc.report.investigated}. Of those, {doc.report.resolved ?? doc.report.investigated} got a clear answer. Verdicts so far: {Object.entries(doc.report.distribution).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'none yet'}.</p>
             {doc.report.highImpactDisputed.length > 0 && <><p><strong>Claims to look at again</strong></p><p className="small">These look wrong or only partly right. They matter if people act on them.</p>{doc.report.highImpactDisputed.map((h) => { const c = doc.claims.find((x) => x.id === h.id); return <button className="claim" key={h.id} onClick={() => c && setSelected(c)}><span>{h.text}</span><span className={cls(h.verdict)}>{h.verdict}</span></button>; })}</>}
             {doc.report.internalContradictions.length > 0 && <p className="small">This file disagrees with itself on pages {doc.report.internalContradictions.map((c) => c.page).join(', ')}.</p>}</div>}

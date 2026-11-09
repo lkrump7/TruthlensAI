@@ -965,3 +965,11 @@ html[data-theme="light"] .tone-slate{color:#475569;border-color:var(--line);back
 .metric-note{margin-top:12px;background:rgba(24,39,66,.5);border-radius:8px;padding:9px 12px}
 @media(max-width:1100px){.bd-cards{grid-template-columns:1fr 1fr}.bd-grid{grid-template-columns:1fr}.bd-rail{position:static}.bd-telemetry{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.bd-cards{grid-template-columns:1fr}.bd-corpus{padding:18px}.bd-title-row strong{font-size:20px}}
+
+.capture-panel { margin-block: 1rem; }
+.capture-panel .btn { margin-block: 0.25rem; }
+.capture-media { display: block; max-width: 100%; max-height: 26rem; margin-block: 0.75rem; border-radius: 0.5rem; }
+.capture-picker { display: block; margin-block: 0.75rem; }
+.capture-excerpt { margin-inline: 0; }
+.capture-excerpt p { white-space: pre-wrap; }
+.capture-times { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-block: 0.75rem; }

@@ -16,7 +16,7 @@ function clearCookie() {
 export async function GET(req) {
   const enabled = authEnabled();
   const user = enabled ? currentUser(req) : null;
-  return Response.json({ user: user?.username || null, authEnabled: enabled }, { headers: NO_STORE });
+  return Response.json({ user: user?.username || null, authEnabled: enabled, captureEnabled: enabled && process.env.TRUTHLENS_CAPTURE_ENABLED === 'true' }, { headers: NO_STORE });
 }
 
 export async function POST(req) {

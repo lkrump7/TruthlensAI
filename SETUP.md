@@ -92,3 +92,24 @@ Storage stays in `data/documents.json` unless you set `DATABASE_URL`. The schema
 - `.env.local` confusion. Plain `node` does not load it, only the Next server does. A `liveStatus().configured === false` from plain node is normal.
 - Sidecar install is slow. That is torch and sentence-transformers. Let it finish, or skip it and use the default path.
 - Port 3000 busy. Stop the other dev server or run `npm run dev -- -p 3001`.
+
+### Real-world capture
+
+Capture is opt-in. On a self-hosted deployment with HTTPS, set
+`AUTH_ENABLED=true`, `TRUTHLENS_CAPTURE_ENABLED=true`, a private
+`AUTH_SECRET` and your Muse credentials. Start the app and exactly one
+`capture-worker` service with Docker Compose. Both services use the
+same database and persistent `/app/data` volume. The image installs
+`ffmpeg` and `ffprobe`. Allow requests up to 102 MiB through the reverse
+proxy so 100 MiB videos fit with multipart overhead.
+
+For a local Node deployment, run `node services/capture-worker.mjs` from
+the app directory with the same environment and storage as Next. Export
+the environment for both processes. The worker does not load Next's
+`.env.local` automatically.
+
+Confirm that a signed-in account can submit a photo, see a queued job,
+and open the saved capture before enabling access for users. The worker
+logs wait and processing times by media type. Failed job files expire
+after 24 hours. A completed capture remains in the owner's Library until
+they delete it.

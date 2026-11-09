@@ -137,3 +137,13 @@ test('video route refuses a missing file, a wrong type, and unconfigured Meta', 
   assert.equal(res.status, 503);
   assert.match((await res.json()).error, /Meta/i);
 });
+
+test('capture ingestion leaves candidate checks for the reader', async () => {
+  const text = 'Water boils at 100 degrees Celsius at sea level.';
+  const doc = await createDocument({
+    captureId: 'capture-fixture', kind: 'image', owner: 'alice', title: 'Sign',
+    pages: [{ page: 1, text }],
+  }, { extractClaims: async () => [{ text, page: 1, pages: [1], type: 'Empirical' }] });
+  assert.equal(doc.capture, true);
+  assert.equal(doc.claims[0].status, 'unverified');
+});

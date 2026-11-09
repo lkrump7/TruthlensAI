@@ -15,13 +15,15 @@ services:
       - "8100:8100"
     volumes:
       - faissdata:/app/data/faiss
-  app:
+  app: &app
     build: .
     ports:
       - "3000:3000"
     environment:
       DATABASE_URL: postgres://truthlens:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/truthlens
       FAISS_SERVICE_URL: http://sidecar:8100
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      TRUTHLENS_CAPTURE_ENABLED: ${TRUTHLENS_CAPTURE_ENABLED:-false}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to a private random value}
       META_MODEL_API_URL: ${META_MODEL_API_URL:-https://api.meta.ai/v1/chat/completions}
       META_MODEL_API_KEY: ${META_MODEL_API_KEY:-}
@@ -32,6 +34,11 @@ services:
       - sidecar
     volumes:
       - appdata:/app/data
+  capture-worker:
+    <<: *app
+    command: ["node", "services/capture-worker.mjs"]
+    ports: []
+    restart: unless-stopped
 volumes:
   pgdata:
   faissdata:

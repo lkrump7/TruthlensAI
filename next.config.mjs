@@ -8,7 +8,7 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'no-referrer' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Permissions-Policy', value: 'microphone=(self), camera=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'microphone=(self), camera=(self), geolocation=()' },
         ],
       },
     ];
