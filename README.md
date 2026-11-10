@@ -45,23 +45,25 @@ When you submit a claim, TruthLens works through five steps. The labels below ar
 
 ## Meta AI tool usage
 
-Meta models do the judging in this app, not just the coding. Every Meta touchpoint:
+Meta models do the judging here, not just the coding. One claim check can touch Meta four times. Spark plans neutral search queries and grounds them with `web_search`, Spark judges first on fetched passages only, Wonder re-judges the hard calls, and Spark attacks the verdict once as challenger before the final word. Search hits are leads. Only passages the app fetched itself get cited.
+
+Full detail with request shapes, settings, and fallbacks: [docs/META_TOOLING.md](docs/META_TOOLING.md).
 
 | Meta tool | Where it runs | What it does |
 |---|---|---|
-| Muse Voice Transcribe (`muse-voice-transcribe-1.0`) | [lib/voice.mjs](lib/voice.mjs), [app/api/transcribe/route.js](app/api/transcribe/route.js) | Voice dictation for claims and theories. The browser records a short clip and encodes mono WAV at 24 kHz; the server calls the transcribe endpoint with the key kept server side. No transcript is produced when Meta is not configured |
-| Muse Spark 1.3 (`muse-spark-1.3`) | [lib/meta.mjs](lib/meta.mjs), [lib/search.mjs](lib/search.mjs), [lib/ocr.mjs](lib/ocr.mjs) | Claim research queries, routine Evidence Judge, Adversarial Self-Correction challenger, scanned-page transcription |
-| Muse Spark 1.3 vision (`muse-spark-1.3`) | [lib/caption.mjs](lib/caption.mjs), [lib/video.mjs](lib/video.mjs), [app/api/documents/image/route.js](app/api/documents/image/route.js) | Image captions and video frame captions. The caption becomes the document text, so its claims are extracted and checked like an excerpt's |
-| Muse Voice Transcribe (`muse-voice-transcribe-1.0`) + ffmpeg | [lib/audio.mjs](lib/audio.mjs), [lib/video.mjs](lib/video.mjs), [app/api/documents/audio/route.js](app/api/documents/audio/route.js), [app/api/documents/video/route.js](app/api/documents/video/route.js) | Audio and video transcripts. ffmpeg splits speech into 50-second WAV chunks for transcription; video also samples one frame every 10 seconds for Spark captions; both merge into timestamped pages |
-| Muse Wonder (`muse-wonder-1.0`) | [lib/pipeline.mjs](lib/pipeline.mjs) | Escalated final judge for Contradicted / Partially supported / Misleading / Outdated verdicts and challenged revisions |
-| Meta Model API | [lib/meta.mjs](lib/meta.mjs) | Single transport for both models: chat completions for judging, Responses API with `web_search` for search grounding |
-| Meta search grounding | [lib/search.mjs](lib/search.mjs) | Finds supporting, contradicting, and primary sources per claim. Results are leads only — TruthLens fetches every page itself and cites only fetched passages |
-| FAISS (Meta AI) | [services/sidecar.py](services/sidecar.py), [lib/rank.mjs](lib/rank.mjs) | Python `faiss.IndexFlatIP` sidecar ranks evidence semantically; in-process exact-cosine backend behind the same contract when no sidecar runs |
-| Llama Prompt Guard 2 (`meta-llama/Llama-Prompt-Guard-2-86M`, Meta) | [lib/guard.mjs](lib/guard.mjs), [services/sidecar.py](services/sidecar.py) | Second injection-screening layer behind the local regex screen in [lib/screen.mjs](lib/screen.mjs): regex hits quarantine at once, regex-clean excerpt and fetched-page text is classified by Prompt Guard 2 in the sidecar (`/guard`, long texts scanned in segments), and a `MALICIOUS` verdict quarantines it before it reaches a model. The weights are gated — set an HF token that accepted the Llama licence (`HF_TOKEN`), or `TRUTHLENS_GUARD_MODEL` for another checkpoint. Without the sidecar or the weights the sidecar answers an honest 503 and the regex screen stands alone, exactly as before |
-| Prompt design | [lib/prompts.mjs](lib/prompts.mjs) | Every model prompt in one place: judge, challenger, author-stance, and OCR. Plain English, silent step-by-step working, verdict definitions, a passage-injection guard, and one worked example per prompt. Output stays structured JSON, never free-form reasoning text |
-| Muse Code (`muse-wonder-1.0`) | Development | This codebase was built, tested, reviewed, and bug-hunted with Muse Code. See [docs/PROVENANCE.md](docs/PROVENANCE.md) |
+| Muse Spark 1.3 | [lib/meta.mjs](lib/meta.mjs), [lib/search.mjs](lib/search.mjs), [lib/stages.mjs](lib/stages.mjs), [lib/claims.mjs](lib/claims.mjs), [lib/suggest.mjs](lib/suggest.mjs) | Neutral research queries, routine Evidence Judge, challenger, claim filter, author stance, follow-up suggestions |
+| Muse Wonder | [lib/stages.mjs](lib/stages.mjs) | Final judge for Contradicted, Partially supported, Misleading, and Outdated verdicts, including challenged revisions. The verdict records `judgedBy` plus the Spark/Wonder split when they disagreed |
+| Meta search grounding | [lib/search.mjs](lib/search.mjs) | Responses API with `web_search`, one query set per side plus primary sources. Verdict words never enter the queries |
+| Muse Voice Transcribe | [lib/voice.mjs](lib/voice.mjs), [app/api/transcribe/route.js](app/api/transcribe/route.js) | Dictation for claims and theories. Short WAV clip, key stays server side. Returns 503 without a key, so the page asks for typed input |
+| Muse Spark 1.3 vision | [lib/caption.mjs](lib/caption.mjs), [lib/video.mjs](lib/video.mjs), [lib/ocr.mjs](lib/ocr.mjs) | Image captions, video frame captions every 10 seconds up to 12 frames, scanned page transcription. Captions become document text and get checked like excerpts |
+| Voice Transcribe plus ffmpeg | [lib/audio.mjs](lib/audio.mjs), [lib/video.mjs](lib/video.mjs) | Audio and video speech in 50 second chunks, merged into timestamped pages. Needs ffmpeg. Empty results are rejected, never stored blank |
+| Meta Model API | [lib/meta.mjs](lib/meta.mjs) | One transport. Chat completions for judging and vision, Responses API for search, file endpoint for voice |
+| FAISS, Meta AI | [services/sidecar.py](services/sidecar.py), [lib/rank.mjs](lib/rank.mjs) | `faiss.IndexFlatIP` sidecar for semantic rank. In process exact cosine behind the same contract when no sidecar runs |
+| Llama Prompt Guard 2, Meta | [lib/guard.mjs](lib/guard.mjs), [services/sidecar.py](services/sidecar.py), behind [lib/screen.mjs](lib/screen.mjs) | Second screening layer after the regex screen. `MALICIOUS` quarantines text before any model reads it. Optional. Without weights or sidecar the endpoint answers 503 and the regex screen stands alone |
+| Prompt design | [lib/prompts.mjs](lib/prompts.mjs) | Every prompt in one versioned file. Silent steps, verdict definitions, injection guard, one worked example each. JSON out, never free-form reasoning |
+| Muse Code | Development | Built, tested, reviewed, and bug-hunted with Muse Code. See [docs/PROVENANCE.md](docs/PROVENANCE.md) |
 
-Model names are configurable: `META_SPARK_MODEL`, `META_WONDER_MODEL`. Without a Meta key the app runs a clearly labelled demo engine — it never presents demo verdicts as live.
+Model names are configurable: `META_SPARK_MODEL`, `META_WONDER_MODEL`, `META_VOICE_MODEL`. Without a Meta key the app runs a clearly labelled demo engine. It never presents demo verdicts as live. Live failures leave the claim `Unverifiable` with mode `live-failed`.
 
 ## Agentic workflow (LangGraph)
 
