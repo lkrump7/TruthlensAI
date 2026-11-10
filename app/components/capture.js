@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { recorderType, stopCaptureTracks } from '../../lib/capture-browser.mjs';
+import { Icon } from './icons.js';
+import { useCaptureJob } from './use-capture-job.js';
 
 const OPTIONS = [
   { kind: 'image', label: 'Take photo', bytes: 10 },
@@ -18,11 +20,10 @@ export function Capture({ enabled, user, onOpen }) {
   const [preview, setPreview] = useState(null);
   const [message, setMessage] = useState('');
   const [seconds, setSeconds] = useState(0);
-  const [job, setJob] = useState(null);
+  const { job, submitJob, dismissJob } = useCaptureJob(user, setMessage);
   const video = useRef(null);
   const session = useRef(null);
   const uploadKey = useRef(null);
-  const storageKey = `truthlens:capture:${user}`;
 
   function release() {
     const current = session.current;
@@ -34,40 +35,6 @@ export function Capture({ enabled, user, onOpen }) {
   }
 
   useEffect(() => release, []);
-  useEffect(() => {
-    if (!user) return;
-    const saved = localStorage.getItem(storageKey);
-    if (saved) setJob({ id: saved, status: 'queued' });
-  }, [storageKey, user]);
-  useEffect(() => {
-    if (!job?.id || !['queued', 'processing'].includes(job.status)) return;
-    const controller = new AbortController();
-    let timer;
-    async function poll() {
-      try {
-        const response = await fetch(`/api/captures/${job.id}`, { signal: controller.signal });
-        const data = await response.json();
-        if (controller.signal.aborted) return;
-        if (response.status === 401 || response.status === 404) {
-          localStorage.removeItem(storageKey);
-          setJob(null);
-          setMessage(data.error);
-          return;
-        }
-        if (!response.ok) throw new Error();
-        if (data.status !== job.status) {
-          setJob(data);
-          return;
-        }
-      } catch {
-        if (controller.signal.aborted) return;
-        setMessage('Connection interrupted. We will check the submission again.');
-      }
-      timer = setTimeout(poll, 2500);
-    }
-    void poll();
-    return () => { controller.abort(); clearTimeout(timer); };
-  }, [job, storageKey]);
   useEffect(() => {
     if (video.current && session.current?.stream) video.current.srcObject = session.current.stream;
   }, [phase]);
@@ -181,16 +148,8 @@ export function Capture({ enabled, user, onOpen }) {
   async function submit() {
     setPhase('submitting');
     setMessage('');
-    const form = new FormData();
-    form.append('file', preview.blob, preview.blob.name || 'capture');
     try {
-      const response = await fetch(`/api/captures?kind=${option.kind}`, {
-        method: 'POST', headers: { 'idempotency-key': uploadKey.current }, body: form,
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Submission failed.');
-      localStorage.setItem(storageKey, data.id);
-      setJob(data);
+      await submitJob(option.kind, preview.blob, uploadKey.current);
       discard();
     } catch (error) {
       setMessage(error.message || 'Submission failed. Try again.');
@@ -198,21 +157,16 @@ export function Capture({ enabled, user, onOpen }) {
     }
   }
 
-  function dismissJob() {
-    localStorage.removeItem(storageKey);
-    setJob(null);
-  }
-
   const available = enabled && Boolean(user);
   const pending = job && ['queued', 'processing'].includes(job.status);
   return (
     <section className="hero-check capture-panel" aria-labelledby="capture-title">
-      <h2 id="capture-title">Capture</h2>
-      <p>Photograph a sign or printed page, film a clip, or record up to 30 minutes of audio. Get permission before recording other people.</p>
-      {!available && <p className="small">{enabled ? 'Sign in with a personal account to save a private capture.' : 'In-app capture is unavailable on this deployment.'}</p>}
-      <div className="hero-pills">
-        {OPTIONS.map((entry) => <button key={entry.kind} type="button" className="btn secondary" disabled={!available || Boolean(phase) || Boolean(job)} onClick={() => void start(entry)}>{entry.label}</button>)}
+      <h2 id="capture-title"><Icon name="view" />Capture</h2>
+      <p className="small capture-intro">Photograph a sign or page, film a clip, or record up to 30 minutes of audio.</p>
+      <div className="capture-actions">
+        {OPTIONS.map((entry) => <button key={entry.kind} type="button" className="btn secondary" disabled={!available || Boolean(phase) || Boolean(job)} onClick={() => void start(entry)}><Icon name={entry.kind} />{entry.label}</button>)}
       </div>
+      <p className="small capture-note">{available ? 'Get permission before recording other people.' : enabled ? 'Sign in with a personal account to save a private capture.' : 'In-app capture is unavailable on this deployment.'}</p>
       {(phase === 'camera' || (phase === 'recording' && option.kind === 'video')) && <video ref={video} className="capture-media" autoPlay muted playsInline aria-label="Camera preview" />}
       {phase === 'opening' && <p role="status">Opening or preparing the capture…</p>}
       {phase === 'camera' && <button type="button" className="btn" onClick={takePhoto}>Take picture</button>}
