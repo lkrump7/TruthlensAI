@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MemorySaver } from '@langchain/langgraph';
 import { runInvestigationGraph } from '../lib/graph.mjs';
 import { parseSearchResponse } from '../lib/research.mjs';
 
@@ -49,6 +50,16 @@ test('auto-generated threads do not leave checkpoints behind', async () => {
   const state = await graph.getState({ configurable: { thread_id: threadId } });
   assert.equal(state.values.verdict, undefined);
   assert.ok(state.checkpoint == null);
+});
+
+test('ordinary investigations do not serialize temporary checkpoints', async (t) => {
+  const checkpoints = t.mock.method(MemorySaver.prototype, 'put');
+  const result = await runInvestigationGraph('Humans only use 10% of their brains.', {
+    search, fetchText, judge, challenge: null, cache: false, nli: null,
+  });
+  assert.equal(result.verdict, 'Contradicted');
+  assert.equal(result.trajectory.at(-1), 'assemble');
+  assert.equal(checkpoints.mock.callCount(), 0);
 });
 
 test('graph state is checkpointed under the caller thread id', async () => {

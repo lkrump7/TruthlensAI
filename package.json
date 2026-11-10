@@ -13,7 +13,9 @@
     "lint": "eslint lib tests eval app e2e playwright.config.mjs eslint.config.mjs",
     "coverage": "node --test --experimental-test-coverage tests/*.test.mjs",
     "eval": "node eval/run.mjs",
-    "setup": "./setup.sh"
+    "setup": "./setup.sh",
+    "test:perf": "node eval/performance.mjs",
+    "test:perf:browser": "node eval/performance-browser.mjs"
   },
   "dependencies": {
     "@langchain/langgraph": "^1.6.0",
