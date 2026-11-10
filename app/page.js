@@ -730,7 +730,7 @@ export default function Home() {
       <div className="sr-only" data-announcer aria-live="polite" role="status">{announce}</div>
       <header className="mast">
         <div className="brand"><img className="brand-logo" src="/truthlens-logo.png" alt="TruthLens AI" decoding="async" width={40} height={40} /><span className="brand-stack"><span className="mode">{mode === 'demo' ? 'META API: DEMO' : 'META API: CONNECTED'}</span></span></div>
-        <div className="mast-actions"><ThemeToggle /><button type="button" className="btn verify-cta" onClick={() => { setTool('claim'); setTab('check'); }}><Icon name="verify" />New Verification</button></div>
+        <div className="mast-actions"><ThemeToggle /><button type="button" className="btn secondary verify-cta" onClick={() => { setTool('claim'); setTab('check'); }}><Icon name="verify" />New Verification</button></div>
       </header>
       {authOn && <div className="wrap" style={{ paddingBottom: 0 }}>
         {user ? <p className="small">Signed in as <strong>{user}</strong> Only you can see your files. <button className="btn secondary" onClick={() => auth('logout')}>Sign out</button></p>
@@ -757,53 +757,54 @@ export default function Home() {
         {tab === 'home' && (
           <div data-home>
             <section className="home-hero">
-              <p className="home-eyebrow"><span className="live-dot" aria-hidden="true" />{mode === 'demo' ? 'EMPIRICAL PROTOCOL · DEMO' : 'LIVE EMPIRICAL PROTOCOL'} · Fast checks with evidence you can see</p>
+              <p className="home-eyebrow"><span className="live-dot" aria-hidden="true" />Evidence-based checks</p>
               <h1 className="home-title">Check what you see and hear</h1>
-              <Capture key={user || 'guest'} enabled={captureEnabled} user={user === 'demo' ? null : user} onOpen={openCapture} />
-              <p className="home-lede">You can also type or dictate a claim, paste an excerpt, or upload a file. TruthLens shows the sources behind each verdict and marks claims it cannot verify.</p>
-              <div className="hero-check" data-home-check role="group" aria-label="Check tools">
-                <div className="hero-pills">
-                  <button type="button" className="pill on" onClick={() => claimBoxRef.current?.focus()}><Icon name="claim" />Type Claim or speak it</button>
-                  <button type="button" className="pill" onClick={() => { setTool('document'); setTab('check'); }}><Icon name="upload" />Attach File (PDF, image, audio, video)</button>
+              <p className="home-lede">Check a claim, file, or recording. Read the evidence behind each verdict.</p>
+              <div className="home-workbench">
+                <div className="hero-check home-composer" data-home-check role="group" aria-label="Check tools">
+                  <div className="composer-head">
+                    <h2><Icon name="claim" />Check a claim</h2>
+                    <button type="button" className="btn secondary" aria-label="Attach file (PDF, image, audio, video)" onClick={() => { setShowUpload(true); setTool('document'); setTab('check'); }}><Icon name="upload" />Attach file</button>
+                  </div>
+                  <div className="input-with-mic hero-box">
+                    <textarea ref={claimBoxRef} id="home-claim-input" value={claim} onChange={(e) => setClaim(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void verify(); } }} aria-label="Claim to verify. Type or dictate with the mic." aria-describedby="home-claim-hint" rows={3} placeholder="Enter a claim you want to check" />
+                    <MicButton variant="inline" label="Dictate a claim" onText={(t) => setClaim((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t))} />
+                  </div>
+                  <div className="hero-verify-row">
+                    <p className="small" id="home-claim-hint">One claim per line. Hold the mic to dictate.</p>
+                    <button type="button" className="btn secondary" onClick={() => setClaim('')}>Clear</button>
+                    <button type="button" className="btn" onClick={verify} disabled={busy === 'verify' || claimLines().length === 0}><Icon name="verify" />{busy === 'verify' ? 'Checking…' : claimLines().length > 1 ? `Check these ${claimLines().length} claims` : 'Verify claim'}</button>
+                    {busy === 'verify' && <button type="button" className="btn secondary danger-text" onClick={cancelCheck}><Icon name="stop" />Cancel check</button>}
+                  </div>
+                  {busy === 'verify' && <p className="small">We are loading and reading sources. This can take 30 to 60 seconds.</p>}
+                  {liveStages.length > 0 && tab === 'home' && <AgentTimeline stages={liveStages} />}
+                  {streamNote && tab === 'home' && <p className="small" role="status">{streamNote}</p>}
+                  {err && tab === 'home' && <div className="error">{err}</div>}
+                  <div className="demo-chips" data-demo-claims>
+                    <span className="example-label">Try an example</span>
+                    <button type="button" className="chip" onClick={() => setClaim('Water boils at 100 degrees Celsius at sea level.')}>Water boils at 100°C at sea level</button>
+                    <button type="button" className="chip" onClick={() => setClaim('Humans only use 10% of their brains.')}>Humans only use 10% of their brains</button>
+                    <button type="button" className="chip" onClick={() => setClaim('The village of Upper Snelgrove brewed exactly 41 barrels of ale in March 1731.')}>A claim we cannot check</button>
+                  </div>
                 </div>
-                <div className="input-with-mic hero-box">
-                  <textarea ref={claimBoxRef} value={claim} onChange={(e) => setClaim(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void verify(); } }} aria-label="Claim to verify. Type or dictate with the mic." rows={4} placeholder="Enter an empirical claim to verify against academic, archival, and primary sources..." />
-                  <MicButton variant="inline" label="Dictate a claim" onText={(t) => setClaim((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t))} />
-                </div>
-                <p className="small">Type in the box or hold the mic and speak. Both run the same check.</p>
-                <div className="hero-verify-row">
-                  <button type="button" className="btn secondary" onClick={() => setClaim('')}>Clear</button>
-                  <button type="button" className="btn" onClick={verify} disabled={busy === 'verify' || claimLines().length === 0}><Icon name="verify" />{busy === 'verify' ? 'Checking…' : claimLines().length > 1 ? `Check these ${claimLines().length} claims` : 'Verify'}</button>
-                  {busy === 'verify' && <button type="button" className="btn secondary danger-text" onClick={cancelCheck}><Icon name="stop" />Cancel check</button>}
-                </div>
-                {busy === 'verify' && <p className="small">We are loading and reading sources. This can take 30 to 60 seconds.</p>}
-                {liveStages.length > 0 && tab === 'home' && <AgentTimeline stages={liveStages} />}
-                {streamNote && tab === 'home' && <p className="small" role="status">{streamNote}</p>}
-                {err && tab === 'home' && <div className="error">{err}</div>}
-                <div className="demo-chips" data-demo-claims>
-                  <span className="small">TRY ONE:</span>
-                  <button type="button" className="chip" onClick={() => setClaim('Water boils at 100 degrees Celsius at sea level.')}>Water boils at 100°C at sea level</button>
-                  <button type="button" className="chip" onClick={() => setClaim('Humans only use 10% of their brains.')}>Humans only use 10% of their brains</button>
-                  <button type="button" className="chip" onClick={() => setClaim('The village of Upper Snelgrove brewed exactly 41 barrels of ale in March 1731.')}>A claim we cannot check</button>
-                </div>
+                <Capture key={user || 'guest'} enabled={captureEnabled} user={user === 'demo' ? null : user} onOpen={openCapture} />
               </div>
             </section>
-            <Personas />
             <section className="mock-taxonomy" data-taxonomy aria-label="Verdict taxonomy">
               <div className="mock-tax-head">
                 <div>
-                  <p className="mock-kicker">Decisive Adjudication</p>
-                  <h2>Each check ends in one of these verdicts</h2>
+                  <p className="mock-kicker">Reading the results</p>
+                  <h2>What each verdict means</h2>
                 </div>
-                <p className="mock-side">Each claim gets one verdict from the list below, based on the passages we fetched and read. When the evidence is too thin, the verdict says so.</p>
+                <p className="mock-side">Verdicts come from the passages we find. When the evidence is too thin to decide, the claim is marked unverifiable.</p>
               </div>
               <div className="mock-tax-grid">
-                <article className="mock-tax-card"><span className="mock-tax-ic v-Supported"><span className="material-symbols-outlined">check_circle</span></span><h3>Supported</h3><p>Conclusive backing from authoritative primary records.</p></article>
-                <article className="mock-tax-card"><span className="mock-tax-ic v-Contradicted"><span className="material-symbols-outlined">cancel</span></span><h3>Contradicted</h3><p>Direct empirical evidence refutes the asserted claim.</p></article>
-                <article className="mock-tax-card"><span className="mock-tax-ic v-Partially-supported"><span className="material-symbols-outlined">flaky</span></span><h3>Partially Supported</h3><p>Accurate core elements mixed with unsubstantiated scope.</p></article>
-                <article className="mock-tax-card"><span className="mock-tax-ic v-Misleading"><span className="material-symbols-outlined">warning</span></span><h3>Misleading</h3><p>Technically factual citations framed to prompt false conclusions.</p></article>
-                <article className="mock-tax-card"><span className="mock-tax-ic v-Outdated"><span className="material-symbols-outlined">history</span></span><h3>Outdated</h3><p>Formerly accepted premises superseded by newer discoveries.</p></article>
-                <article className="mock-tax-card"><span className="mock-tax-ic v-Unverifiable"><span className="material-symbols-outlined">help_center</span></span><h3>Unverifiable</h3><p>Insufficient empirical public literature. We do not guess.</p></article>
+                <article className="mock-tax-card"><span className="mock-tax-ic v-Supported" aria-hidden="true"><span className="material-symbols-outlined">check_circle</span></span><h3>Supported</h3><p>The evidence backs the claim.</p></article>
+                <article className="mock-tax-card"><span className="mock-tax-ic v-Contradicted" aria-hidden="true"><span className="material-symbols-outlined">cancel</span></span><h3>Contradicted</h3><p>The evidence goes against the claim.</p></article>
+                <article className="mock-tax-card"><span className="mock-tax-ic v-Partially-supported" aria-hidden="true"><span className="material-symbols-outlined">flaky</span></span><h3>Partially supported</h3><p>The evidence backs part of the claim.</p></article>
+                <article className="mock-tax-card"><span className="mock-tax-ic v-Misleading" aria-hidden="true"><span className="material-symbols-outlined">warning</span></span><h3>Misleading</h3><p>Missing context changes what the facts suggest.</p></article>
+                <article className="mock-tax-card"><span className="mock-tax-ic v-Outdated" aria-hidden="true"><span className="material-symbols-outlined">history</span></span><h3>Outdated</h3><p>Newer evidence supersedes the claim.</p></article>
+                <article className="mock-tax-card"><span className="mock-tax-ic v-Unverifiable" aria-hidden="true"><span className="material-symbols-outlined">help_center</span></span><h3>Unverifiable</h3><p>There isn’t enough evidence to decide.</p></article>
               </div>
             </section>
             <section className="home-section" data-multimodal>
@@ -846,6 +847,7 @@ export default function Home() {
                 <article className="step-card"><p className="step-num">05</p><h3>Decide</h3><p>Assign a formal taxonomy verdict with complete citations so you can scrutinize every word yourself.</p></article>
               </div>
             </section>
+            <Personas />
             <section className="mock-ticker" data-ticker aria-label="Your work so far">
               <div className="mock-ticker-label">
                 <p className="mock-kicker"><span className="live-dot" aria-hidden="true" />Workspace Activity</p>

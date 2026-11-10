@@ -517,12 +517,12 @@ test('home: hero and app summary live on Home, not on the Investigate page', () 
 });
 
 test('home: hero panel runs a check from the landing view', () => {
-  assert.ok(page.includes('data-home-check'), 'home carries its own check panel');
-  assert.ok(page.includes('LIVE EMPIRICAL PROTOCOL'), 'hero names the live protocol');
-  assert.ok(page.includes('TRY ONE'), 'hero offers one-click claims');
-  assert.ok(page.includes('Type Claim'), 'hero panel offers claim typing');
-  assert.ok(page.includes('Attach File'), 'hero panel offers file attach');
-  assert.ok(page.includes('Verify'), 'hero panel verifies');
+  const home = page.slice(page.indexOf('data-home-check'), page.indexOf('<Personas />'));
+  assert.ok(home.includes('Try an example'), 'hero offers one-click claims');
+  assert.ok(home.includes('id="home-claim-input"'), 'hero panel offers claim typing');
+  assert.ok(home.includes('label="Dictate a claim"'), 'hero panel offers dictation');
+  assert.ok(home.includes('>Attach file</button>'), 'hero panel offers file attach');
+  assert.ok(home.includes('Verify claim'), 'hero panel verifies');
 });
 
 test('home: hero centers one check panel and names conspiracy theorists in the audience', () => {
@@ -834,7 +834,7 @@ test('delete confirmation compares trimmed titles', () => {
 });
 
 test('home mirrors the design mockup sections and copy', () => {
-  for (const marker of ['LIVE EMPIRICAL PROTOCOL', 'Check what you see and hear', 'Type Claim', 'Attach File', 'TRY ONE', 'Architecture of Integrity', 'We never collapse complex evidence into a single reductive truth percentage.', 'Step-by-step uncompromised empirical verification procedure.', 'Who uses TruthLens', 'Same evidence for all', 'Workflow: Newsroom Pre-Pub', 'Workflow: Literature Review', 'Workflow: Academic Inquiry', 'Multimodal Ingestion', 'Documents & Excerpts', 'Image OCR & Visuals', 'Audio & Video', 'Find claims', 'Strip prompts', 'New Verification', 'META API', 'material-symbols-outlined', '/mockup/img4.jpg', '/mockup/researchers.jpg', '/mockup/students.jpg', 'Workspace Activity', 'Inspect Claim']) {
+  for (const marker of ['Evidence-based checks', 'Check what you see and hear', 'What each verdict means', 'Architecture of Integrity', 'We never collapse complex evidence into a single reductive truth percentage.', 'Step-by-step uncompromised empirical verification procedure.', 'Who uses TruthLens', 'Same evidence for all', 'Workflow: Newsroom Pre-Pub', 'Workflow: Literature Review', 'Workflow: Academic Inquiry', 'Multimodal Ingestion', 'Documents & Excerpts', 'Image OCR & Visuals', 'Audio & Video', 'Find claims', 'Strip prompts', 'New Verification', 'META API', 'material-symbols-outlined', '/mockup/img4.jpg', '/mockup/researchers.jpg', '/mockup/students.jpg', 'Workspace Activity', 'Inspect Claim']) {
     assert.ok(page.includes(marker), `mockup element present: ${marker}`);
   }
   assert.ok(!page.includes('data-workspace-hero'), 'workspace activity is gone from home');

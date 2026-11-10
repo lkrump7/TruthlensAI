@@ -10,7 +10,7 @@ test('file, image, audio and video share one attach tab, not two', () => {
 });
 
 test('the one attach tab names every file kind it takes', () => {
-  assert.ok(page.includes('Attach File (PDF, image, audio, video)'), 'hero pill names all kinds');
+  assert.ok(page.includes('aria-label="Attach file (PDF, image, audio, video)"'), 'home attachment button names the file kinds');
   assert.ok(page.includes('Ask a source anything'), 'omnibar document pill renamed to Ask a source anything');
 });
 
