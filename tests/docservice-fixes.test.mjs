@@ -14,6 +14,19 @@ const { CONFIG } = await import('../lib/config.mjs');
 
 const PAGES = [{ page: 1, text: 'Water boils at 100 degrees Celsius at sea level in kitchens.' }];
 
+test('the workspace listing reads an initialized store once and keeps owner filtering', async (t) => {
+  const { GET } = await import('../app/api/documents/route.js');
+  const demo = { id: 'doc-1', owner: 'demo', title: 'The Mind, Examined — demo excerpt', kind: 'excerpt', chunks: [], claims: [] };
+  const privateDoc = { ...demo, id: 'doc-2', owner: 'someone-else', title: 'Private excerpt' };
+  const loadAll = t.mock.method(repository(), 'loadAll', async () => [demo, privateDoc]);
+
+  const response = await GET(new Request('http://localhost/api/documents'));
+
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).documents.map((doc) => doc.id), [demo.id]);
+  assert.equal(loadAll.mock.callCount(), 1);
+});
+
 test('deleted documents stay deleted: tombstone persists and in-flight saves cannot resurrect', async () => {
   const doc = await createDocument({ title: 'Tombstone me', owner: 'fix-tomb', pages: PAGES });
   const held = await getDocument(doc.id);
