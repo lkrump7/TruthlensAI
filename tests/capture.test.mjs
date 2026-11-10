@@ -11,6 +11,13 @@ test('private captures stay owner-only even in open workspace mode', () => {
   }
 });
 
+test('the shared demo identity cannot access private captures', () => {
+  const doc = { owner: 'demo', capture: true };
+  for (const check of [canView, canEdit, canDelete]) {
+    assert.equal(check(doc, 'demo'), false);
+  }
+});
+
 test('capture jobs survive a worker restart and replay a submission once', async () => {
   const { mkdtemp, rm, readFile, writeFile } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
@@ -87,6 +94,23 @@ test('recorder picks a supported format and closes tracks on cleanup', async () 
   stopCaptureTracks({ getTracks: () => [{ stop: () => stopped.push('camera') }, { stop: () => stopped.push('mic') }] });
   stopCaptureTracks(null);
   assert.deepEqual(stopped, ['camera', 'mic']);
+});
+
+test('a follow-up can find a verified capture claim without grounding in reader submissions', async () => {
+  const { groundCaptureQuestion } = await import('../lib/capture-question.mjs');
+  const text = 'The deadline is Friday.';
+  const doc = {
+    kind: 'audio',
+    sourcePages: [{ page: 1, text: `[00:50–01:40] Speech: ${text}` }],
+    claims: [
+      { id: 'checked', source: 'reader-pick', status: 'verified', page: 1, text },
+      { id: 'submitted', source: 'reader-submitted', page: 1, text },
+    ],
+  };
+  const result = groundCaptureQuestion(doc, 'Is the deadline Friday?');
+  assert.equal(result.kind, 'check');
+  assert.equal(result.claim.id, 'checked');
+  assert.equal(result.excerpts[0].atSec, 50);
 });
 
 test('reading a sign returns visible words without checking a claim', async () => {

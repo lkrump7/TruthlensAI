@@ -147,3 +147,31 @@ test('capture ingestion leaves candidate checks for the reader', async () => {
   assert.equal(doc.capture, true);
   assert.equal(doc.claims[0].status, 'unverified');
 });
+
+test('photo claims come from readable text and preserve the full caption for review', async () => {
+  const claim = 'Water boils at 100 degrees Celsius at sea level.';
+  const caption = `**Visible text:** "${claim}"\n**Scene:** The sign is mounted above the entrance.`;
+  const doc = await createDocument({
+    captureId: 'capture-quoted-sign', kind: 'image', owner: 'alice', title: 'Quoted sign',
+    pages: [{ page: 1, text: caption }],
+  });
+  assert.deepEqual(doc.claims.map(({ text, page }) => ({ text, page })), [{ text: claim, page: 1 }]);
+  assert.equal(doc.sourcePages[0].text, caption);
+});
+
+test('the capture queue distinguishes a blank caption from a provider failure', async () => {
+  const { captureQueue } = await import('../lib/capture-queue.mjs');
+  const { processCapture } = await import('../lib/capture-media.mjs');
+  const queue = captureQueue(join(dir, 'capture-failures'));
+  const submission = { owner: 'alice', kind: 'image', bytes: Buffer.from([255, 216, 255, 224]) };
+  const blank = await queue.submit({ ...submission, key: 'blank' });
+  await withVisionFetch(blankVisionFetch, () => queue.processNext(processCapture));
+  const emptyResult = await queue.status(blank.id, 'alice');
+  assert.equal(emptyResult.status, 'failed');
+  assert.equal(emptyResult.errorCode, 'empty-capture');
+  assert.equal(emptyResult.error, 'No readable content was found in this photo.');
+
+  const unavailable = await queue.submit({ ...submission, key: 'unavailable' });
+  await withVisionFetch(async () => { throw new Error('vision unavailable'); }, () => queue.processNext(processCapture));
+  assert.equal((await queue.status(unavailable.id, 'alice')).errorCode, 'processing-failed');
+});
