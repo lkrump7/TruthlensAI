@@ -11,6 +11,13 @@ function freshFile(contents = '[]') {
   return file;
 }
 
+test('loadAll opens an empty store in a new data directory', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tl-durability-'));
+  const repo = new FileRepository(join(dir, 'data', 'docs.json'));
+
+  assert.deepEqual(await repo.loadAll(), []);
+});
+
 test('loadAll reloads from disk so a second reader sees another writer saves', async () => {
   const file = freshFile();
   const a = new FileRepository(file);
