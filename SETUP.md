@@ -113,3 +113,14 @@ and open the saved capture before enabling access for users. The worker
 logs wait and processing times by media type. Failed job files expire
 after 24 hours. A completed capture remains in the owner's Library until
 they delete it.
+
+TruthLens extracts candidate claims from a capture. A reader starts a
+fact-check by selecting a claim or asking a question that matches one.
+Capture videos longer than two minutes spread up to 12 frame samples
+across the clip. Regular video uploads sample every 10 seconds and
+stop at 12 frames.
+
+The capture status endpoint returns HTTP 200 when it can read the job,
+including failed jobs. New failed jobs include an `errorCode` with
+`empty-capture` for empty extraction results or `processing-failed` for
+other processing errors.
