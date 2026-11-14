@@ -71,7 +71,8 @@ test('GATES is a named list in pipeline order', () => {
 });
 
 test('applyGates accepts an injected gate list and respects its order', () => {
-  const ctx = { verdict: 'Supported', cited: [{ id: 'a' }], supporting: [], contradicting: [], limitations: [] };
+  const passage = { id: 'a', source: 'example.com' };
+  const ctx = { verdict: 'Supported', cited: [passage], supporting: [passage], contradicting: [], limitations: [] };
   assert.equal(applyGates(ctx, []).verdict, 'Supported');
   const custom = [{ name: 'force', applies: () => true, apply: (c) => ({ ...c, verdict: 'Misleading' }) }];
   assert.equal(applyGates(ctx, custom).verdict, 'Misleading');

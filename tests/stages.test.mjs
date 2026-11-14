@@ -28,6 +28,37 @@ test('gateStage stamps the judge stance onto cited items', () => {
   assert.equal(gated.contradicting[0].stance, 'contradicts');
 });
 
+test('a counter-source does not corroborate the supporting verdict', () => {
+  const evidence = [cited[0], { id: 'ev-2', source: 'lab.example', passage: 'At standard pressure, water in this test boiled at 101C.' }];
+  const { gated } = gateStage({
+    verdict: 'Supported',
+    citedIds: ['ev-1', 'ev-2'],
+    stances: { 'ev-1': 'supports', 'ev-2': 'contradicts' },
+  }, evidence);
+
+  assert.equal(gated.verdict, 'Partially supported');
+  assert.equal(gated.contradicting.length, 1);
+});
+
+test('a decisive verdict with no matching citation stance abstains and keeps the citations visible', () => {
+  for (const [verdict, stance] of [['Supported', 'contradicts'], ['Contradicted', 'misleading'], ['Supported', undefined]]) {
+    const { gated } = gateStage({ verdict, citedIds: ['ev-1'], stances: { 'ev-1': stance } }, cited);
+
+    assert.equal(gated.verdict, 'Unverifiable');
+    assert.deepEqual([...gated.supporting, ...gated.contradicting, ...gated.unclassified].map((e) => e.id), ['ev-1']);
+    assert.ok(gated.limitations.some((note) => /no cited passage backs/i.test(note)));
+  }
+});
+
+test('repeating a citation ID counts as one passage', () => {
+  const { cited: accepted, gated } = gateStage({
+    verdict: 'Supported', citedIds: ['ev-1', 'ev-1'], stances: { 'ev-1': 'supports' },
+  }, cited);
+
+  assert.deepEqual(accepted.map((e) => e.id), ['ev-1']);
+  assert.deepEqual(gated.supporting.map((e) => e.id), ['ev-1']);
+});
+
 test('a successful revision still replaces the verdict', async () => {
   const out = await challengeStage('Water boils at 100C.', currentOf(), cited, {
     challenge: async () => ({ material: true, points: ['check this'] }),

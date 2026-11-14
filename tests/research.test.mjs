@@ -108,6 +108,7 @@ test('a decisive verdict citing no evidence becomes Unverifiable', async () => {
   assert.equal(r.verdict, 'Unverifiable');
   assert.equal(r.supporting.length + r.contradicting.length, 0);
   assert.ok(r.limitations.some((l) => /cited no evidence/i.test(l)));
+  assert.match(r.explanation, /cited no evidence/i);
 });
 
 test('cited passages without judge stances are unclassified, never assigned by the verdict', async () => {
@@ -115,6 +116,8 @@ test('cited passages without judge stances are unclassified, never assigned by t
   const fetchText = async () => '<body><p>Brain scans show activity throughout the brain every day, contradicting the ten percent myth about brains.</p></body>';
   const judge = async ({ evidence }) => ({ verdict: 'Supported', citedIds: evidence.map((e) => e.id), explanation: 'yes' });
   const r = await verifyResearchedClaim('Humans only use 10% of their brains.', { search, fetchText, judge, cache: false });
+  assert.equal(r.verdict, 'Unverifiable');
+  assert.match(r.explanation, /no cited passage backs/i);
   assert.equal(r.supporting.length, 0);
   assert.equal(r.unclassified.length, 1);
 });
@@ -201,6 +204,20 @@ test('researchClaim caches repeat searches for the same claim', async () => {
   await researchClaim('Cache probe claim about brains and the ten percent myth.', { search, fetchText });
   await researchClaim('Cache probe claim about brains and the ten percent myth.', { search, fetchText });
   assert.equal(calls, 1);
+});
+
+test('researchStage does not reuse cached evidence for a claim with the opposite numeric sign', async () => {
+  const positive = 'The lake temperature reached 5 degrees Celsius.';
+  const negative = 'The lake temperature reached -5 degrees Celsius.';
+  const search = async (claim) => ({ queries: [claim], sources: [{ title: 'Lake record', url: `https://lake.example/${claim === negative ? 'negative' : 'positive'}` }] });
+  const fetchText = async (url) => `<p>${url.endsWith('/negative') ? negative : positive}</p>`;
+  const deps = { search, fetchText, embedTexts: null, rerankTexts: null };
+
+  await researchStage(positive, 'Scientific', deps);
+  const result = await researchStage(negative, 'Scientific', deps);
+
+  assert.deepEqual(result.research.queries, [negative]);
+  assert.equal(result.judgeEvidence[0]?.passage, negative);
 });
 
 test('assertPublicUrl blocks loopback, private, link-local and localhost URLs', () => {
