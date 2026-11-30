@@ -26,3 +26,9 @@ updates:
       - dependency-name: "react-dom"
         update-types:
           - "version-update:semver-major"
+      # eslint-plugin-react 7.x peers on eslint ^3–^9.7, so eslint 10 makes
+      # `npm ci` fail with ERESOLVE. Drop this ignore once the plugin ships
+      # eslint 10 peer support.
+      - dependency-name: "eslint"
+        update-types:
+          - "version-update:semver-major"
