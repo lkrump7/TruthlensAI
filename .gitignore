@@ -2,7 +2,9 @@ node_modules/
 .next/
 test-results/
 playwright-report/
-.env.local
+.env
+.env.*
+!.env.example
 data/
 .venv/
 __pycache__/
@@ -10,3 +12,4 @@ __pycache__/
 cloudflared-truthlens.yml
 design/
 .worktrees/
+tmp_*.cjs

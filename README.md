@@ -87,3 +87,22 @@ Set `META_MODEL_API_URL` and `META_MODEL_API_KEY` in `.env.local` (copy `.env.ex
 - Audio upload (MP3/WAV/M4A/OGG/OPUS/FLAC/AAC, 50 MB and 10 minutes cap) needs a Meta key and ffmpeg on the server. Speech is transcribed in 50-second chunks with Muse Voice Transcribe and stored as timestamped pages, then checked like an excerpt. A file with no transcribed speech is rejected with 422.
 - Documents persist to `data/documents.json`, or to Postgres when `DATABASE_URL` is set. Accounts and owner-scoping are in; no jobs queue and no single 0–100 truth score — deliberate: the Evidence Intelligence Report shows coverage and high-impact disputed claims instead.
 - In live mode the judge sees only passages fetched from the live web for that claim; if none survive fetching, relevance, and screening, the result is `Unverifiable`. The curated corpus is used only in demo mode.
+
+## Contributing
+
+TruthLens is open source and contributions are welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md): it lists the checks CI runs and the one rule
+that matters most — a verdict cites only passages the app fetched itself, or it
+says `Unverifiable`.
+
+Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Use it, fork it, ship it; keep the copyright notice.
+
+Third-party model weights, APIs, and the photographs under `public/mockup/` and
+`images/` are not covered by that license. Meta models, OpenRouter, and any other
+provider you point the app at remain under their own terms, and you supply your
+own keys.
+

@@ -1,8 +1,19 @@
 {
   "name": "truthlens-ai",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lkrump7/TruthlensAI.git"
+  },
+  "homepage": "https://github.com/lkrump7/TruthlensAI#readme",
+  "bugs": {
+    "url": "https://github.com/lkrump7/TruthlensAI/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
